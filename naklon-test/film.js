@@ -12,9 +12,9 @@ if(!calm&&/Android/i.test(navigator.userAgent)&&'DeviceOrientationEvent' in wind
 const tilt=dt=>{if(!TL.on)return;if(TL.g0===null){TL.g0=TL.rx;TL.b0=TL.ry}
  /* ноль подстраивается под то, как держат телефон (около 6 с) */
  const z=1-Math.exp(-dt/6);TL.g0+=(TL.rx-TL.g0)*z;TL.b0+=(TL.ry-TL.b0)*z;
- /* 22° наклона = полный ход камеры; сглаживание от дрожания руки */
+ /* 15° наклона = полный ход камеры; сглаживание от дрожания руки */
  const cl=v=>Math.max(-1,Math.min(1,v)),k=1-Math.exp(-dt*5);
- TL.x+=(cl((TL.rx-TL.g0)/22)-TL.x)*k;TL.y+=(cl((TL.ry-TL.b0)/22)-TL.y)*k};
+ TL.x+=(cl((TL.rx-TL.g0)/15)-TL.x)*k;TL.y+=(cl((TL.ry-TL.b0)/15)-TL.y)*k};
 let R;
 try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){document.documentElement.classList.add('flat')}
 if(R){
@@ -267,7 +267,7 @@ function draw(p,t,cp=p){
  /* камера */
  const eye=V(0,0,0),at=V(0,0,0);let fov=0,wt=0;for(let j=-10;j<=10;j++){const q=clamp(cp+j*.0055),w=11-Math.abs(j);let i=0;while(i<K.length-2&&q>K[i+1].p)i++;const c0=K[i],c1=K[i+1],e=clamp((q-c0.p)/(c1.p-c0.p)),h=py(clamp(p+j*.0055));eye.addScaledVector(V(0,0,0).lerpVectors(c0.a,c1.a,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);at.addScaledVector(V(0,0,0).lerpVectors(c0.b,c1.b,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);fov+=mix(c0.f,c1.f,e)*w;wt+=w}eye.multiplyScalar(1/wt);at.multiplyScalar(1/wt);fov/=wt;
  {const D=eye.distanceTo(at),w=SW*D;eye.add(V(Math.sin(t*.53)+.5*Math.sin(t*1.13+1),.8*Math.sin(t*.71+2)+.4*Math.sin(t*1.37),.5*Math.sin(t*.43)).multiplyScalar(.028*w));at.add(V(Math.sin(t*.61+.7),Math.sin(t*.47+2.1),0).multiplyScalar(.0072*w))}
- const pull=tall?1.12+.2*ss(.665,.69,cp)*(1-ss(.735,.77,cp))+.2*ss(.47,.5,cp)+0:1;cam.position.copy(at).add(eye.sub(at).multiplyScalar(pull));if(TL.x||TL.y){const o=cam.position.clone().sub(at);o.applyAxisAngle(V(0,1,0),TL.x*.122);o.applyAxisAngle(V(0,1,0).cross(o).normalize(),TL.y*.087);cam.position.copy(at).add(o)}cam.fov=fov*(tall?1.22:1);cam.lookAt(at);
+ const pull=tall?1.12+.2*ss(.665,.69,cp)*(1-ss(.735,.77,cp))+.2*ss(.47,.5,cp)+0:1;cam.position.copy(at).add(eye.sub(at).multiplyScalar(pull));if(TL.x||TL.y){const o=cam.position.clone().sub(at);o.applyAxisAngle(V(0,1,0),TL.x*.262);o.applyAxisAngle(V(0,1,0).cross(o).normalize(),TL.y*.175);cam.position.copy(at).add(o)}cam.fov=fov*(tall?1.22:1);cam.lookAt(at);
  const he=1-ss(.03,.07,cp);
  if(tall)cam.setViewOffset(vw,vh,0,vh*mix(.17,-.205,he),vw,vh);else cam.setViewOffset(vw,vh,-vw*.15,0,vw,vh);
  cam.updateMatrixWorld();sky.position.copy(cam.position);
@@ -354,7 +354,7 @@ function draw(p,t,cp=p){
  /* подписи */
  tags.forEach(o=>{const on=ss(o.a,o.a+.012,p)*(1-ss(o.b,o.b+.012,p));o.e.style.opacity=on;if(on>0){const v=o.f().project(cam),w=o.e.offsetWidth,X_=(v.x+1)/2*vw+(o.l?-w-6:6),Y_=(1-v.y)/2*vh-14;o.e.style.transform=`translate(${clamp(X_,6,vw-w-6).toFixed(1)}px,${Y_.toFixed(1)}px)`}});
  const hgt=Math.round(Y);altB.textContent=hgt+' м';altB.style.top=(1-Y/36)*100+'%';alt.style.opacity=ss(.09,.105,p)*(1-ss(.24,.255,p)*(1-ss(.74,.755,p)));
- {let i=0;const pq=warp(NN);while(i<STG.length-1&&pq>=STG[i+1][0])i++;frEl.textContent=NN.toFixed(1)+' · '+STG[i][1]+(TL.on?' · наклон '+(TL.x*7).toFixed(0)+'° '+(TL.y*5).toFixed(0)+'°':'')}
+ {let i=0;const pq=warp(NN);while(i<STG.length-1&&pq>=STG[i+1][0])i++;frEl.textContent=NN.toFixed(1)+' · '+STG[i][1]+(TL.on?' · наклон '+(TL.x*15).toFixed(0)+'° '+(TL.y*10).toFixed(0)+'°':'')}
  dim.style.opacity=(.4*ss(.8,1,p)).toFixed(3);
  /* v9: «Листайте вниз» гаснет, когда альпинист проезжает третий этаж сверху (ниже 27 м) */
  hint.style.opacity=ss(27,28.2,py(p)).toFixed(3);
