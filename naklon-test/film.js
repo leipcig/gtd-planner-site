@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const film=$('#film'),stage=$('#stage'),caps=$$('.cap'),altB=$('#alt b'),alt=$('#alt'),hint=$('#hint'),dim=$('#dim'),frEl=$('#fr');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* v12 (макет): наклон телефона двигает камеру. Только Android; iPhone и компьютер как в v11 */
-const TL={on:false,x:0,y:0,rx:0,ry:0,g0:null,b0:null};
+const TL={DN:4,DF:45,m:.667,D:0,on:false,x:0,y:0,rx:0,ry:0,g0:null,b0:null};
 if(!calm&&/Android/i.test(navigator.userAgent)&&'DeviceOrientationEvent' in window)addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;
  const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)%360;
  if(a===90){TL.rx=e.beta;TL.ry=-e.gamma}else if(a===270||a===-90){TL.rx=-e.beta;TL.ry=e.gamma}else{TL.rx=e.gamma;TL.ry=e.beta}
@@ -267,7 +267,7 @@ function draw(p,t,cp=p){
  /* камера */
  const eye=V(0,0,0),at=V(0,0,0);let fov=0,wt=0;for(let j=-10;j<=10;j++){const q=clamp(cp+j*.0055),w=11-Math.abs(j);let i=0;while(i<K.length-2&&q>K[i+1].p)i++;const c0=K[i],c1=K[i+1],e=clamp((q-c0.p)/(c1.p-c0.p)),h=py(clamp(p+j*.0055));eye.addScaledVector(V(0,0,0).lerpVectors(c0.a,c1.a,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);at.addScaledVector(V(0,0,0).lerpVectors(c0.b,c1.b,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);fov+=mix(c0.f,c1.f,e)*w;wt+=w}eye.multiplyScalar(1/wt);at.multiplyScalar(1/wt);fov/=wt;
  {const D=eye.distanceTo(at),w=SW*D;eye.add(V(Math.sin(t*.53)+.5*Math.sin(t*1.13+1),.8*Math.sin(t*.71+2)+.4*Math.sin(t*1.37),.5*Math.sin(t*.43)).multiplyScalar(.028*w));at.add(V(Math.sin(t*.61+.7),Math.sin(t*.47+2.1),0).multiplyScalar(.0072*w))}
- const pull=tall?1.12+.2*ss(.665,.69,cp)*(1-ss(.735,.77,cp))+.2*ss(.47,.5,cp)+0:1;cam.position.copy(at).add(eye.sub(at).multiplyScalar(pull));if(TL.x||TL.y){const o=cam.position.clone().sub(at);o.applyAxisAngle(V(0,1,0),TL.x*.524);o.applyAxisAngle(V(0,1,0).cross(o).normalize(),TL.y*.349);cam.position.copy(at).add(o)}cam.fov=fov*(tall?1.22:1);cam.lookAt(at);
+ const pull=tall?1.12+.2*ss(.665,.69,cp)*(1-ss(.735,.77,cp))+.2*ss(.47,.5,cp)+0:1;cam.position.copy(at).add(eye.sub(at).multiplyScalar(pull));TL.D=cam.position.distanceTo(at);cam.fov=fov*(tall?1.22:1);/* v12 этап 5: поворот вокруг камеры; амплитуда от ±15°/±10° на дальнем плане до ±20°/±13° у здания */TL.m=mix(.667,.5,clamp((TL.D-TL.DN)/(TL.DF-TL.DN)));if(TL.x||TL.y){const d=at.clone().sub(cam.position);d.applyAxisAngle(V(0,1,0),-TL.x*.524*TL.m);d.applyAxisAngle(V(0,1,0).cross(d).normalize(),TL.y*.349*TL.m);cam.lookAt(cam.position.clone().add(d))}else cam.lookAt(at);
  const he=1-ss(.03,.07,cp);
  if(tall)cam.setViewOffset(vw,vh,0,vh*mix(.17,-.205,he),vw,vh);else cam.setViewOffset(vw,vh,-vw*.15,0,vw,vh);
  cam.updateMatrixWorld();sky.position.copy(cam.position);
@@ -354,7 +354,7 @@ function draw(p,t,cp=p){
  /* подписи */
  tags.forEach(o=>{const on=ss(o.a,o.a+.012,p)*(1-ss(o.b,o.b+.012,p));o.e.style.opacity=on;if(on>0){const v=o.f().project(cam),w=o.e.offsetWidth,X_=(v.x+1)/2*vw+(o.l?-w-6:6),Y_=(1-v.y)/2*vh-14;o.e.style.transform=`translate(${clamp(X_,6,vw-w-6).toFixed(1)}px,${Y_.toFixed(1)}px)`}});
  const hgt=Math.round(Y);altB.textContent=hgt+' м';altB.style.top=(1-Y/36)*100+'%';alt.style.opacity=ss(.09,.105,p)*(1-ss(.24,.255,p)*(1-ss(.74,.755,p)));
- {let i=0;const pq=warp(NN);while(i<STG.length-1&&pq>=STG[i+1][0])i++;frEl.textContent=NN.toFixed(1)+' · '+STG[i][1]+(TL.on?' · наклон '+(TL.x*30).toFixed(0)+'° '+(TL.y*20).toFixed(0)+'°':'')}
+ {let i=0;const pq=warp(NN);while(i<STG.length-1&&pq>=STG[i+1][0])i++;frEl.textContent=NN.toFixed(1)+' · '+STG[i][1]+(TL.on?' · наклон '+(TL.x*30*TL.m).toFixed(0)+'° '+(TL.y*20*TL.m).toFixed(0)+'°':'')}
  dim.style.opacity=(.4*ss(.8,1,p)).toFixed(3);
  /* v9: «Листайте вниз» гаснет, когда альпинист проезжает третий этаж сверху (ниже 27 м) */
  hint.style.opacity=ss(27,28.2,py(p)).toFixed(3);
@@ -374,5 +374,5 @@ const loop=n=>{if(!on)return;requestAnimationFrame(loop);if(n-last<30)return;con
 const ro=new ResizeObserver(size);ro.observe(stage);
 const io=new IntersectionObserver(e=>{const v=e[0].isIntersecting;if(v&&!on){on=true;last=performance.now();requestAnimationFrame(loop)}else if(!v)on=false});io.observe(film);
 requestAnimationFrame(loop);
-window.__film=(p,c,u,t)=>{on=false;ID.clip=c||null;ID.u=u||0;draw(p,t||1.7)};window.__id=ID;window.__R=R;window.__lookOK=()=>lookOK;
+window.__TL=TL;window.__film=(p,c,u,t)=>{on=false;ID.clip=c||null;ID.u=u||0;draw(p,t||1.7)};window.__id=ID;window.__R=R;window.__lookOK=()=>lookOK;
 }}
