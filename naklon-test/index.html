@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru" class="debug"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Монтаж внешнего блока — анимация 1, макет 12 (наклон телефона)</title>
+<meta name="claude:search" content="Отдельная страница 3D-анимации, которой управляет прокрутка: промышленный альпинист спускается с крыши, ставит кронштейны, принимает наружный блок кондиционера из окна, подключает трассу. Зелёная кнопка WhatsApp, надписи этапов. Scrollytelling.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="film.css">
+<style>
+html{overflow-x:clip}body{margin:0;background:#a9dcf0;color:#0b2b2d;font:17px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+#after-film{background:#075253;color:#fff;padding:clamp(56px,9vw,120px) max(5vw,16px)}
+#after-film h2{margin:0;font:800 clamp(42px,7vw,76px)/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+#after-film p{margin:16px 0 0;max-width:34em}
+footer{background:#0b2b2d;color:#fff;padding:22px max(5vw,16px);font-size:15px}
+</style></head><body>
+<main>
+<section id="film" aria-label="Монтаж внешнего блока"><div id="stage"><div class="cap" id="hero"><h2 class="h">Монтаж внешнего блока</h2><p>Промышленный альпинист спускается с крыши и устанавливает внешний блок около окна</p></div>
+<div class="cap info"><h2 class="h">Установка кронштейнов</h2></div>
+<div class="cap info"><h2 class="h">Внешний блок со страховкой</h2></div>
+<div class="cap info"><h2 class="h">Кондиционер проверен и работает</h2></div>
+<a id="wa" href="https://alataualp.kz/go/whatsapp.php?button=hero-whatsapp" data-track-id="film-whatsapp" data-track-kind="whatsapp" data-track-label="Написать в WhatsApp" data-track-location="film" rel="noopener" target="_blank"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 3.5A11.8 11.8 0 0 0 1.9 17.7L.3 23.5l6-1.6a11.8 11.8 0 0 0 5.6 1.4h.1A11.7 11.7 0 0 0 20.5 3.5ZM12 21.3a9.6 9.6 0 0 1-4.9-1.4l-.4-.2-3.5.9.9-3.4-.2-.4a9.7 9.7 0 1 1 8.1 4.5Zm5.3-7.2c-.3-.1-1.7-.8-2-.9-.2-.1-.4-.1-.6.2s-.7.9-.9 1.1c-.1.2-.3.2-.6.1a8 8 0 0 1-2.3-1.4 8.5 8.5 0 0 1-1.6-2c-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5l-.9-2.1c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.2.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 5 4.3.7.3 1.3.5 1.7.6.7.2 1.3.1 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.6.2-1.2.1-1.3-.1-.2-.3-.2-.6-.4Z"></path></svg>Написать в WhatsApp</a>
+<div id="alt" aria-hidden="true"><b>35 м</b></div>
+<div id="dim" aria-hidden="true"></div>
+<div id="fr" aria-hidden="true">0</div>
+<div id="hint">Листайте вниз</div>
+</div></section>
+<section id="after-film"><h2>После ролика</h2><p>Здесь на сайте идёт следующий раздел. Счётчик прокруток в правом верхнем углу виден только на этой отладочной странице.</p></section>
+</main>
+<footer>ALATAU ALP, Алматы. Анимация 1 «Монтаж внешнего блока», макет 12: на Android камера слегка поворачивается от наклона телефона. Дом и сцена нарисованы.</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="film.js"></script>
+</body></html>
