@@ -4,17 +4,18 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const film=$('#film'),stage=$('#stage'),caps=$$('.cap'),altB=$('#alt b'),alt=$('#alt'),hint=$('#hint'),dim=$('#dim'),frEl=$('#fr');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* v12 (макет): наклон телефона двигает камеру. Только Android; iPhone и компьютер как в v11 */
-const TL={DN:4,DF:45,m:.667,D:0,on:false,x:0,y:0,rx:0,ry:0,g0:null,b0:null};
+const TL={F:1,DN:4,DF:45,m:.667,D:0,on:false,x:0,y:0,rx:0,ry:0,g0:null,b0:null};
 if(!calm&&/Android/i.test(navigator.userAgent)&&'DeviceOrientationEvent' in window)addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;
  const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)%360;
  if(a===90){TL.rx=e.beta;TL.ry=-e.gamma}else if(a===270||a===-90){TL.rx=-e.beta;TL.ry=e.gamma}else{TL.rx=e.gamma;TL.ry=e.beta}
  TL.on=true});
-const tilt=dt=>{if(!TL.on)return;if(TL.g0===null){TL.g0=TL.rx;TL.b0=TL.ry}
- /* ноль подстраивается под то, как держат телефон (около 6 с) */
- const z=1-Math.exp(-dt/6);TL.g0+=(TL.rx-TL.g0)*z;TL.b0+=(TL.ry-TL.b0)*z;
- /* 15° наклона = полный ход камеры; сглаживание от дрожания руки */
+const tilt=(dt,mv)=>{if(!TL.on)return;if(TL.g0===null){TL.g0=TL.rx;TL.b0=TL.ry}
+ /* этап 6: при прокрутке ноль быстро подстраивается под то, как держат телефон (около 0,6 с), и камера возвращается в положение по сценарию; в паузе ноль не сдвигается, поворот держится */
+ TL.F+=((mv?.25:1)-TL.F)*(1-Math.exp(-dt*(mv?6:2)));
+ if(mv){const z=1-Math.exp(-dt/.6);TL.g0+=(TL.rx-TL.g0)*z;TL.b0+=(TL.ry-TL.b0)*z}
+ /* 15° наклона = полный ход; при прокрутке ход около четверти; сглаживание от дрожания руки */
  const cl=v=>Math.max(-1,Math.min(1,v)),k=1-Math.exp(-dt*5);
- TL.x+=(cl((TL.rx-TL.g0)/15)-TL.x)*k;TL.y+=(cl((TL.ry-TL.b0)/15)-TL.y)*k};
+ TL.x+=(cl((TL.rx-TL.g0)/15)*TL.F-TL.x)*k;TL.y+=(cl((TL.ry-TL.b0)/15)*TL.F-TL.y)*k};
 let R;
 try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){document.documentElement.classList.add('flat')}
 if(R){
@@ -266,7 +267,7 @@ function draw(p,t,cp=p){
  
  /* камера */
  const eye=V(0,0,0),at=V(0,0,0);let fov=0,wt=0;for(let j=-10;j<=10;j++){const q=clamp(cp+j*.0055),w=11-Math.abs(j);let i=0;while(i<K.length-2&&q>K[i+1].p)i++;const c0=K[i],c1=K[i+1],e=clamp((q-c0.p)/(c1.p-c0.p)),h=py(clamp(p+j*.0055));eye.addScaledVector(V(0,0,0).lerpVectors(c0.a,c1.a,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);at.addScaledVector(V(0,0,0).lerpVectors(c0.b,c1.b,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);fov+=mix(c0.f,c1.f,e)*w;wt+=w}eye.multiplyScalar(1/wt);at.multiplyScalar(1/wt);fov/=wt;
- {const D=eye.distanceTo(at),w=SW*D;eye.add(V(Math.sin(t*.53)+.5*Math.sin(t*1.13+1),.8*Math.sin(t*.71+2)+.4*Math.sin(t*1.37),.5*Math.sin(t*.43)).multiplyScalar(.028*w));at.add(V(Math.sin(t*.61+.7),Math.sin(t*.47+2.1),0).multiplyScalar(.0072*w))}
+ {const D=eye.distanceTo(at),w=SW*D;eye.add(V(Math.sin(t*.53)+.5*Math.sin(t*1.13+1),.8*Math.sin(t*.71+2)+.4*Math.sin(t*1.37),.5*Math.sin(t*.43)).multiplyScalar(.0187*w));at.add(V(Math.sin(t*.61+.7),Math.sin(t*.47+2.1),0).multiplyScalar(.0048*w))}
  const pull=tall?1.12+.2*ss(.665,.69,cp)*(1-ss(.735,.77,cp))+.2*ss(.47,.5,cp)+0:1;cam.position.copy(at).add(eye.sub(at).multiplyScalar(pull));TL.D=cam.position.distanceTo(at);cam.fov=fov*(tall?1.22:1);/* v12 этап 5: поворот вокруг камеры; амплитуда от ±15°/±10° на дальнем плане до ±20°/±13° у здания */TL.m=mix(.667,.5,clamp((TL.D-TL.DN)/(TL.DF-TL.DN)));if(TL.x||TL.y){const d=at.clone().sub(cam.position);d.applyAxisAngle(V(0,1,0),-TL.x*.524*TL.m);d.applyAxisAngle(V(0,1,0).cross(d).normalize(),TL.y*.349*TL.m);cam.lookAt(cam.position.clone().add(d))}else cam.lookAt(at);
  const he=1-ss(.03,.07,cp);
  if(tall)cam.setViewOffset(vw,vh,0,vh*mix(.17,-.205,he),vw,vh);else cam.setViewOffset(vw,vh,-vw*.15,0,vw,vh);
@@ -366,7 +367,7 @@ let NN=0;const goal=()=>{NN=clamp((HH-film.getBoundingClientRect().top)/U,0,NT);
 let slow=0,cnt=0;
 const loop=n=>{if(!on)return;requestAnimationFrame(loop);if(n-last<30)return;const raw=n-last,dt=Math.min(.3,raw/1000);last=n;DT=Math.min(dt,.05);
  if(raw<400&&++cnt>20){slow=slow*.95+raw*.05;if(slow>48&&QK>.6&&cnt>80){QK*=.8;cnt=20;slow=36;size()}}
- tilt(dt);const g=goal(),moved=pg!==null&&Math.abs(g-pg)>1e-6;pg=g;if(cN===null){cN=NN;cur=g}const mv=moved||Math.abs(NN-cN)>.02;idle(dt,mv,cur);if(!calm)SW+=((mv?.3:1)-SW)*(1-Math.exp(-dt*1.2));
+ const g=goal(),moved=pg!==null&&Math.abs(g-pg)>1e-6;pg=g;if(cN===null){cN=NN;cur=g}const mv=moved||Math.abs(NN-cN)>.02;tilt(dt,mv);idle(dt,mv,cur);if(!calm)SW+=((mv?.3:1)-SW)*(1-Math.exp(-dt*1.2));
  const hold=ID.clip==='stretch'?.12:ID.clip?1-.85*ID.u:1;
  /* v11: сглаживание в щелчках колеса: один щелчок проигрывается плавно, при отставании больше 1,5 щелчка (быстрая прокрутка) догоняет быстрее, до 5 раз */
  if(calm)cN=NN;else{const dN=NN-cN,k=5.4*hold*(1+Math.min(4,Math.max(0,Math.abs(dN)-1.5)*.8));cN+=dN*(1-Math.exp(-dt*k))}
