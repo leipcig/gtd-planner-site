@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const film=$('#film'),stage=$('#stage'),caps=$$('.cap'),altB=$('#alt b'),alt=$('#alt'),hint=$('#hint'),dim=$('#dim'),frEl=$('#fr');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* v12 (макет): наклон телефона двигает камеру. Только Android; iPhone и компьютер как в v11 */
-const TL={k:1,F:1,DN:4,DF:45,m:.667,D:0,on:false,x:0,y:0,rx:0,ry:0,g0:null,b0:null};
+const TL={ks:1,tx:0,ty:0,vx:0,vy:0,w:0,k:1,F:1,DN:4,DF:45,m:.667,D:0,on:false,x:0,y:0,rx:0,ry:0,g0:null,b0:null};
 if(!calm&&/Android/i.test(navigator.userAgent)&&'DeviceOrientationEvent' in window)addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;
  const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)%360;
  if(a===90){TL.rx=e.beta;TL.ry=-e.gamma}else if(a===270||a===-90){TL.rx=-e.beta;TL.ry=e.gamma}else{TL.rx=e.gamma;TL.ry=e.beta}
@@ -13,9 +13,9 @@ const tilt=(dt,mv)=>{if(!TL.on)return;if(TL.g0===null){TL.g0=TL.rx;TL.b0=TL.ry}
  /* этап 6: при прокрутке ноль быстро подстраивается под то, как держат телефон (около 0,6 с), и камера возвращается в положение по сценарию; в паузе ноль не сдвигается, поворот держится */
  TL.F+=((mv?.25:1)-TL.F)*(1-Math.exp(-dt*(mv?6:2)));
  if(mv){const z=1-Math.exp(-dt/.6);TL.g0+=(TL.rx-TL.g0)*z;TL.b0+=(TL.ry-TL.b0)*z}
- /* 22,5° наклона = полный ход; при прокрутке ход около четверти; сглаживание от дрожания руки */
- const cl=v=>Math.max(-1,Math.min(1,v)),k=1-Math.exp(-dt*5);
- TL.x+=(cl((TL.rx-TL.g0)/22.5)*TL.F-TL.x)*k;TL.y+=(cl((TL.ry-TL.b0)/22.5)*TL.F-TL.y)*k};
+ /* этап 12: мягкая кривая без упора (0,9 хода при наклоне 25°), фильтр дрожания руки, затем пружина с лёгким перелётом */
+ const f=1-Math.exp(-dt*12);TL.tx+=(Math.tanh((TL.rx-TL.g0)/25*1.5)*TL.F-TL.tx)*f;TL.ty+=(Math.tanh((TL.ry-TL.b0)/25*1.5)*TL.F-TL.ty)*f;
+ const K=38,C=9.5,h=Math.min(dt,.05);TL.vx+=((TL.tx-TL.x)*K-TL.vx*C)*h;TL.vy+=((TL.ty-TL.y)*K-TL.vy*C)*h;TL.x+=TL.vx*h;TL.y+=TL.vy*h};
 let R;
 try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){document.documentElement.classList.add('flat')}
 if(R){
@@ -259,16 +259,23 @@ const HD=document.querySelector('.site-header');let HH=0;
 const size=()=>{HH=HD?HD.offsetHeight:0;document.documentElement.style.setProperty('--hh',HH+'px');vw=stage.clientWidth;vh=stage.clientHeight;film.style.height=(NT*U+innerHeight)+'px';tall=vw<=760;R.setPixelRatio(Math.min(devicePixelRatio||1,tall?1.6:1.5)*QK);R.setSize(vw,vh,false);cam.aspect=vw/vh};
 if(window.ResizeObserver&&HD)new ResizeObserver(()=>{if(HD.offsetHeight!==HH)size()}).observe(HD);
 const mixV=(a,b,t)=>a.clone().lerp(b,t);
-/* этап 11: поворот не больше, чем позволяет кадр: альпинист (вся фигура) остаётся в кадре и не уходит под надпись и кнопку WhatsApp */
+/* этап 11/12: страховка: альпинист (вся фигура) остаётся в кадре; поля узкие; если он уже у края по сценарию, запас 4% */
 const TLB=new T.Box3(),TLC=[...Array(8)].map(()=>new T.Vector3()),TLV=new T.Vector3();
 const tlExt=()=>{let a=9,b=-9,c=9,d=-9;for(const v of TLC){TLV.copy(v).project(cam);a=Math.min(a,TLV.x);b=Math.max(b,TLV.x);c=Math.min(c,TLV.y);d=Math.max(d,TLV.y)}return[a,b,c,d]};
-const tlLook=(at,k)=>{const d=at.clone().sub(cam.position);d.applyAxisAngle(V(0,1,0),TL.x*.524*TL.m*k);d.applyAxisAngle(V(0,1,0).cross(d).normalize(),-TL.y*.524*TL.m*k);cam.lookAt(cam.position.clone().add(d));cam.updateMatrixWorld()};
-const tiltCam=at=>{TL.k=1;if(!(TL.x||TL.y))return;
+const TLP=new T.Vector3(),TLQ=new T.Vector3(),TLT=new T.Vector3(),TLU=new T.Vector3(0,1,0);
+const tlLook=(at,k)=>{/* этап 12: облёт вокруг точки: на общем плане это здание, рядом с альпинистом — его грудь */
+ cam.position.copy(TLQ);const w=TL.w;body.getWorldPosition(TLP);TLP.y+=.25;TLP.lerpVectors(at,TLP,w);
+ const ya=TL.x*mix(.07,.245,w)*k,pi=-TL.y*mix(.052,.157,w)*k,d=at.clone().sub(cam.position),ax=TLU.clone().cross(d).normalize();
+ const o=cam.position.clone().sub(TLP).applyAxisAngle(TLU,ya).applyAxisAngle(ax,pi),g=at.clone().sub(TLP).applyAxisAngle(TLU,ya).applyAxisAngle(ax,pi);
+ cam.position.copy(TLP).add(o);TLT.copy(TLP).add(g);cam.lookAt(TLT);cam.rotateZ(TL.x*.035*k*(.4+.6*w));cam.updateMatrixWorld()};
+const tiltCam=at=>{TL.k=1;if(!(TL.x||TL.y)){TL.ks=1;return}TLQ.copy(cam.position);
  TLB.makeEmpty();for(const o of[body,seat,A[0].h,A[1].h,L[0].h,L[1].h])TLB.expandByObject(o);for(const o of[A[0].m,A[1].m,L[0].m,L[1].m])TLB.expandByObject(o,true);
  const n=TLB.min,x=TLB.max;let i=0;for(const a of[n.x,x.x])for(const b of[n.y,x.y])for(const c of[n.z,x.z])TLC[i++].set(a,b,c);
- const d0=tlExt(),L_=tall?[-.92,.92,-.8,.72]:[-.92,.92,-.9,.9],lim=[Math.min(L_[0],d0[0]),Math.max(L_[1],d0[1]),Math.min(L_[2],d0[2]),Math.max(L_[3],d0[3])];
+ const d0=tlExt(),L_=tall?[-.97,.97,-.84,.95]:[-.97,.97,-.95,.95],e_=.04,lim=[Math.min(L_[0],d0[0]-e_),Math.max(L_[1],d0[1]+e_),Math.min(L_[2],d0[2]-e_),Math.max(L_[3],d0[3]+e_)];
  const ok=k=>{tlLook(at,k);const e=tlExt();return e[0]>=lim[0]&&e[1]<=lim[1]&&e[2]>=lim[2]&&e[3]<=lim[3]};
- if(ok(1))return;let lo=0,hi=1;for(let j=0;j<7;j++){const m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}TL.k=lo;tlLook(at,lo)};
+ let ka=1;if(!ok(1)){let lo=0,hi=1;for(let j=0;j<7;j++){const m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}ka=lo}
+ /* страховка без рывка: допустимая доля хода меняется плавно (около 0,15 с) */
+ TL.ks+=(ka-TL.ks)*(1-Math.exp(-DT*7));TL.k=Math.min(1,TL.ks);tlLook(at,TL.k)};
 window.__tlBox=()=>TLB;
 function draw(p,t,cp=p){
  /* время суток */
@@ -279,7 +286,7 @@ function draw(p,t,cp=p){
  /* камера */
  const eye=V(0,0,0),at=V(0,0,0);let fov=0,wt=0;for(let j=-10;j<=10;j++){const q=clamp(cp+j*.0055),w=11-Math.abs(j);let i=0;while(i<K.length-2&&q>K[i+1].p)i++;const c0=K[i],c1=K[i+1],e=clamp((q-c0.p)/(c1.p-c0.p)),h=py(clamp(p+j*.0055));eye.addScaledVector(V(0,0,0).lerpVectors(c0.a,c1.a,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);at.addScaledVector(V(0,0,0).lerpVectors(c0.b,c1.b,e).add(V(0,c0.r?h*(1-e):0,0)).add(V(0,c1.r?h*e:0,0)),w);fov+=mix(c0.f,c1.f,e)*w;wt+=w}eye.multiplyScalar(1/wt);at.multiplyScalar(1/wt);fov/=wt;
  {const D=eye.distanceTo(at),w=SW*D;eye.add(V(Math.sin(t*.53)+.5*Math.sin(t*1.13+1),.8*Math.sin(t*.71+2)+.4*Math.sin(t*1.37),.5*Math.sin(t*.43)).multiplyScalar(.0187*w));at.add(V(Math.sin(t*.61+.7),Math.sin(t*.47+2.1),0).multiplyScalar(.0048*w))}
- const pull=tall?1.12+.2*ss(.665,.69,cp)*(1-ss(.735,.77,cp))+.2*ss(.47,.5,cp)+0:1;cam.position.copy(at).add(eye.sub(at).multiplyScalar(pull));TL.D=cam.position.distanceTo(at);cam.fov=fov*(tall?1.22:1);/* v12: поворот вокруг камеры; этап 8: полная амплитуда ±20° по обеим осям рядом с альпинистом, 10% на общем плане и на финальном спуске */TL.m=.667*(.1+.9*ss(.02,.11,cp)*(1-ss(.74,.82,cp)));cam.lookAt(at);
+ const pull=tall?1.12+.2*ss(.665,.69,cp)*(1-ss(.735,.77,cp))+.2*ss(.47,.5,cp)+0:1;cam.position.copy(at).add(eye.sub(at).multiplyScalar(pull));TL.D=cam.position.distanceTo(at);cam.fov=fov*(tall?1.22:1);/* v12: поворот вокруг камеры; этап 8: полная амплитуда ±20° по обеим осям рядом с альпинистом, 10% на общем плане и на финальном спуске */TL.w=ss(.02,.11,cp)*(1-ss(.74,.82,cp));cam.lookAt(at);
  const he=1-ss(.03,.07,cp);
  if(tall)cam.setViewOffset(vw,vh,0,vh*mix(.17,-.205,he),vw,vh);else cam.setViewOffset(vw,vh,-vw*.15,0,vw,vh);
  cam.updateMatrixWorld();sky.position.copy(cam.position);
@@ -367,7 +374,7 @@ function draw(p,t,cp=p){
  tiltCam(at);
  tags.forEach(o=>{const on=ss(o.a,o.a+.012,p)*(1-ss(o.b,o.b+.012,p));o.e.style.opacity=on;if(on>0){const v=o.f().project(cam),w=o.e.offsetWidth,X_=(v.x+1)/2*vw+(o.l?-w-6:6),Y_=(1-v.y)/2*vh-14;o.e.style.transform=`translate(${clamp(X_,6,vw-w-6).toFixed(1)}px,${Y_.toFixed(1)}px)`}});
  const hgt=Math.round(Y);altB.textContent=hgt+' м';altB.style.top=(1-Y/36)*100+'%';alt.style.opacity=ss(.09,.105,p)*(1-ss(.24,.255,p)*(1-ss(.74,.755,p)));
- {let i=0;const pq=warp(NN);while(i<STG.length-1&&pq>=STG[i+1][0])i++;frEl.textContent=NN.toFixed(1)+' · '+STG[i][1]+(TL.on?' · наклон '+(TL.x*30*TL.m*TL.k).toFixed(0)+'° '+(TL.y*30*TL.m*TL.k).toFixed(0)+'°':'')}
+ {let i=0;const pq=warp(NN);while(i<STG.length-1&&pq>=STG[i+1][0])i++;frEl.textContent=NN.toFixed(1)+' · '+STG[i][1]+(TL.on?' · наклон '+(TL.x*mix(4,14,TL.w)*TL.k).toFixed(0)+'° '+(TL.y*mix(3,9,TL.w)*TL.k).toFixed(0)+'°':'')}
  dim.style.opacity=(.4*ss(.8,1,p)).toFixed(3);
  /* v9: «Листайте вниз» гаснет, когда альпинист проезжает третий этаж сверху (ниже 27 м) */
  hint.style.opacity=ss(27,28.2,py(p)).toFixed(3);
