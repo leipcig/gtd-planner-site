@@ -13,9 +13,9 @@ const tilt=(dt,mv)=>{if(!TL.on)return;if(TL.g0===null){TL.g0=TL.rx;TL.b0=TL.ry}
  /* этап 6: при прокрутке ноль быстро подстраивается под то, как держат телефон (около 0,6 с), и камера возвращается в положение по сценарию; в паузе ноль не сдвигается, поворот держится */
  TL.F+=((mv?.25:1)-TL.F)*(1-Math.exp(-dt*(mv?6:2)));
  if(mv){const z=1-Math.exp(-dt/.6);TL.g0+=(TL.rx-TL.g0)*z;TL.b0+=(TL.ry-TL.b0)*z}
- /* 15° наклона = полный ход; при прокрутке ход около четверти; сглаживание от дрожания руки */
+ /* 22,5° наклона = полный ход; при прокрутке ход около четверти; сглаживание от дрожания руки */
  const cl=v=>Math.max(-1,Math.min(1,v)),k=1-Math.exp(-dt*5);
- TL.x+=(cl((TL.rx-TL.g0)/15)*TL.F-TL.x)*k;TL.y+=(cl((TL.ry-TL.b0)/15)*TL.F-TL.y)*k};
+ TL.x+=(cl((TL.rx-TL.g0)/22.5)*TL.F-TL.x)*k;TL.y+=(cl((TL.ry-TL.b0)/22.5)*TL.F-TL.y)*k};
 let R;
 try{R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){document.documentElement.classList.add('flat')}
 if(R){
